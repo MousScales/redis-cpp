@@ -98,7 +98,7 @@ int main(int argc, char **argv) {
 // Reports that a client connection was successfully received.
   
 std::redis > PING
-"PONG"
++PONG\r\n
 // Responds to the PING command with a PONG message, indicating the server is alive.
   close(server_fd);
 // Closes the listening socket and releases its resources.
