@@ -92,7 +92,7 @@ int main(int argc, char **argv) {
 
   // Uncomment the code below to pass the first stage
   
-  accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
+int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
 // Waits for an incoming client and accepts the first connection.
   std::cout << "Client connected\n";
 // Reports that a client connection was successfully received.
