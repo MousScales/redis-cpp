@@ -97,8 +97,29 @@ int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *
   std::cout << "Client connected\n";
 // Reports that a client connection was successfully received.
 
+char buffer [1024];
 
-write(client_fd,"+PONG\r\n", strlen("+PONG\r\n"));
+ssize_t n;
+
+while(true){
+
+n = read(client_fd, buffer, sizeof buffer);
+
+if (n > 0)
+{
+   write(client_fd,"+PONG\r\n", strlen("+PONG\r\n"));
+}
+
+else{
+  break
+}
+
+};
+
+
+
+
+
 
 
 // Responds to the PING command with a PONG message, indicating the server is alive.
