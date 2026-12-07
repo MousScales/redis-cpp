@@ -96,9 +96,11 @@ int main(int argc, char **argv) {
 // Waits for an incoming client and accepts the first connection.
   std::cout << "Client connected\n";
 // Reports that a client connection was successfully received.
-  
-std::redis > PING
-+PONG\r\n
+
+
+write(client_fd,"+PONG\r\n", strlen("+PONG\r\n"));
+
+
 // Responds to the PING command with a PONG message, indicating the server is alive.
   close(server_fd);
 // Closes the listening socket and releases its resources.
