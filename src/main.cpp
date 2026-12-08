@@ -20,6 +20,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <unordered_map>
+
+std::unordered_map<std::string, std::string> store;
 
 void loop(int client_fd)
 // we use void here because we arent expecting anything from the function
@@ -44,14 +47,17 @@ void loop(int client_fd)
    size_t first = data.find("\r\n");
    size_t second = data.find("\r\n", first + 2);
    size_t third = data.find("\r\n", second + 2);
-    size_t forth = data.find("\r\n", third + 2);
-    size_t fith = data.find("\r\n", forth + 2);
- size_t sixth = data.find("\r\n", fith + 2);
-      size_t seventh = data.find("\r\n", sixth + 2); 
+   size_t forth = data.find("\r\n", third + 2);
+   size_t fith = data.find("\r\n", forth + 2);
+   size_t sixth = data.find("\r\n", fith + 2);
+   size_t seventh = data.find("\r\n", sixth + 2); 
 
 
       
   std::string command = data.substr(second + 2, third - (second + 2));
+        std::string arg = data.substr(forth + 2, fith - (forth +2));
+      std::string value = data.substr(sixth + 2, seventh - (sixth +2));
+     
 
    // upercase it
    std::transform
@@ -72,7 +78,6 @@ void loop(int client_fd)
   else if(command == "ECHO")
     {
        
-      std::string arg = data.substr(forth + 2, fith - (forth +2));
 
       // pull out argument
 
@@ -87,11 +92,7 @@ void loop(int client_fd)
 
     else if (command == "SET")
     {
-      
-      std::string Key = data.substr(sixth + 2, seventh - (sixth +2));
-
-      store[arg] = value;
-      
+            store[arg] = value;
       write(client_fd,"+OK\r\n",strlen("+OK\r\n"));
       // then we place its value as the argument sent in by the client
     }
@@ -101,28 +102,19 @@ void loop(int client_fd)
     {
       if(store.find(arg) != store.end())
       {
-      std::string bulk = "$" + std::to_string(Key.size()) + "\r\n" + Key + "\r\n";
+        std::string found = store[arg];
+      std::string bulk = "$" + std::to_string(found.size()) + "\r\n" + found + "\r\n";
         write(client_fd,bulk.c_str() ,bulk.size());
       }
-      else if
+      else 
       {
-        std::cout << "Argument doesnt exist"
+        write(client_fd, "$-1\r\n", strlen("$1-\r\n"));
       }
       // we check for the database for a key that matches the argument sent by user
       // then we write the value it has or we could std::cout it
     };
 
     
-
-
-
-
-
-
-
-
-
-
 
 
   }
