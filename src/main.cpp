@@ -38,8 +38,9 @@ void loop(int client_fd)
   else{
     break;
   }
+  
+  }
   close(client_fd);
-  };
 }
 
 
