@@ -30,7 +30,6 @@ void loop(int client_fd)
 
   while(true){
   
-
   n = read(client_fd, buffer, sizeof buffer);
 
    if (n <= 0)
@@ -38,16 +37,20 @@ void loop(int client_fd)
     break;
    }
   
-   // std::string -> from the n bytes
    std::string data(buffer, n);
-   // pull out command name
+   // pull out command name but it will be in a 
    std::cout << data;
    
    size_t first = data.find("\r\n");
    size_t second = data.find("\r\n", first + 2);
    size_t third = data.find("\r\n", second + 2);
+    size_t forth = data.find("\r\n", third + 2);
+    size_t fith = data.find("\r\n", forth + 2);
+ size_t sixth = data.find("\r\n", fith + 2);
+      size_t seventh = data.find("\r\n", sixth + 2); 
 
 
+      
   std::string command = data.substr(second + 2, third - (second + 2));
 
    // upercase it
@@ -68,8 +71,7 @@ void loop(int client_fd)
     }
   else if(command == "ECHO")
     {
-      size_t forth = data.find("\r\n", third + 2);
-      size_t fith = data.find("\r\n", forth + 2);  
+       
       std::string arg = data.substr(forth + 2, fith - (forth +2));
 
       // pull out argument
@@ -80,11 +82,52 @@ void loop(int client_fd)
 
      // input in $<len>\r\n<arg>\r\n
     }
+
+    
+
+    else if (command == "SET")
+    {
+      
+      std::string Key = data.substr(sixth + 2, seventh - (sixth +2));
+
+      store[arg] = value;
+      
+      write(client_fd,"+OK\r\n",strlen("+OK\r\n"));
+      // then we place its value as the argument sent in by the client
+    }
+
+
+    else if (command == "GET")
+    {
+      if(store.find(arg) != store.end())
+      {
+      std::string bulk = "$" + std::to_string(Key.size()) + "\r\n" + Key + "\r\n";
+        write(client_fd,bulk.c_str() ,bulk.size());
+      }
+      else if
+      {
+        std::cout << "Argument doesnt exist"
+      }
+      // we check for the database for a key that matches the argument sent by user
+      // then we write the value it has or we could std::cout it
+    };
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
   }
       close(client_fd);
   }
-
-
 
 
 int main(int argc, char **argv) {
