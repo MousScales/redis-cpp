@@ -133,7 +133,8 @@ while(true)
 
   std::cout << "Client Connected \n";
 
-  std::thread t.detach(loop, client_fd)
+  std::thread t(loop, client_fd);
+  t.detach();
 }
 // Reports that a client connection was successfully received.
 
