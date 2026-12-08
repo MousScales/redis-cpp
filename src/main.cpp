@@ -18,6 +18,9 @@
 // Provides definitions for network host and service database functions.
 #include <thread>
 
+#include <alorithm>
+#include <cctype>
+
 void loop(int client_fd)
 // we use void here because we arent expecting anything from the function
 // we insert client_fd as a int so it recognizes it
@@ -30,18 +33,57 @@ void loop(int client_fd)
 
   n = read(client_fd, buffer, sizeof buffer);
 
-  if (n > 0)
-  {
-    write(client_fd,"+PONG\r\n", strlen("+PONG\r\n"));
+   if (n <= 0)
+   {
+    break;
+   }
+  
+   // std::string -> from the n bytes
+   std::string data(buffer, n);
+   // pull out command name
+   std::cout << data;
+   
+   size_t first = data.find("\r\n");
+   size_t second = data.find("\r\n", first + 2);
+   size_t third = data.find("\r\n", second + 2);
+
+
+  std::string command = data.substr(second + 2, third - (second + 2));
+
+   // upercase it
+   std::transform
+   (
+    command.begin(),
+    command.end(),
+    command.begin(),
+    [](unsigned char c)
+    {
+      return std::toupper(c);
+    }
+  );
+
+  if (n == "PING")
+    {
+      write(client_fd, "+PONG\r\n",strlen("+PONG\r\n"));
+    }
+  else if(command == "ECHO")
+    {
+      size_t forth = data.find("\r\n", third + 2);
+      size_t fith = data.find("\r\n", forth + 2);  
+      std::string arg = data.substr(forth + 2, fith - (forth +2));
+
+      // pull out argument
+
+      std::string reply = "$" + arg.size() + "\r\n" + arg + "\r\n";
+
+      write(client_fd, reply.c_str(), reply.size());
+
+     // input in $<len>\r\n<arg>\r\n
+    }
+  }
+      close(client_fd);
   }
 
-  else{
-    break;
-  }
-  
-  }
-  close(client_fd);
-}
 
 
 
@@ -136,7 +178,7 @@ while(true)
 
   std::thread t(loop, client_fd);
   t.detach();
-}
+};
 // Reports that a client connection was successfully received.
 
 
