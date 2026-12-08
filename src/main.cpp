@@ -62,7 +62,7 @@ void loop(int client_fd)
     }
   );
 
-  if (n == "PING")
+  if (command == "PING")
     {
       write(client_fd, "+PONG\r\n",strlen("+PONG\r\n"));
     }
@@ -74,7 +74,7 @@ void loop(int client_fd)
 
       // pull out argument
 
-      std::string reply = "$" + arg.size() + "\r\n" + arg + "\r\n";
+      std::string reply = "$" + std::string(arg.size()) + "\r\n" + arg + "\r\n";
 
       write(client_fd, reply.c_str(), reply.size());
 
