@@ -18,7 +18,7 @@
 // Provides definitions for network host and service database functions.
 #include <thread>
 
-#include <alorithm>
+#include <algorithm>
 #include <cctype>
 
 void loop(int client_fd)
