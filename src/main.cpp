@@ -17,6 +17,32 @@
 #include <netdb.h>
 // Provides definitions for network host and service database functions.
 
+void loop(int client_fd)
+// we use void here because we arent expecting anything from the function
+// we insert client_fd as a int so it recognizes it
+{
+  char buffer [1024];
+  ssize_t n;
+
+  while(true){
+  
+
+  n = read(client_fd, buffer, sizeof buffer);
+
+  if (n > 0)
+  {
+    write(client_fd,"+PONG\r\n", strlen("+PONG\r\n"));
+  }
+
+  else{
+    break;
+  }
+  close(client_fd);
+  };
+}
+
+
+
 int main(int argc, char **argv) {
 // Defines the program entry point and receives command-line arguments.
   // Flush after every std::cout / std::cerr
@@ -92,33 +118,23 @@ int main(int argc, char **argv) {
 
   // Uncomment the code below to pass the first stage
   
-int client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
-// Waits for an incoming client and accepts the first connection.
-  std::cout << "Client connected\n";
-// Reports that a client connection was successfully received.
+int client_fd;
 
-char buffer [1024];
-
-ssize_t n;
-
-while(true){
-
-n = read(client_fd, buffer, sizeof buffer);
-
-if (n > 0)
+while(true)
 {
-   write(client_fd,"+PONG\r\n", strlen("+PONG\r\n"));
+  client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
+
+  if (client_fd < 0)
+  {
+    std::cout << "Client Failed to connect\n";
+    continue;
+  }
+
+  std::cout << "Client Connected \n";
+
+  std::thread t.detach(loop, client_fd)
 }
-
-else{
-  break;
-}
-
-};
-
-
-
-
+// Reports that a client connection was successfully received.
 
 
 
