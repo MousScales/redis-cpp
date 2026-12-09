@@ -35,47 +35,52 @@ void loop(int client_fd)
 // we insert client_fd as a int so it recognizes it
 {
   char buffer [1024];
+// defines buffer and the size in mb it is
   ssize_t n;
-
-
-
+// defines n and ssize is a unsigned int data type
   while(true){
-  
+// begin of while loop which is a loop that runs when something is either true or false here we hardcoded it as true
   n = read(client_fd, buffer, sizeof buffer);
-
+// we read the input placed inside the buffer but since n is a int it gives us a number
    if (n <= 0)
+// beggining of if statement so only runs if the statement in the () is true
+// and we are seeing if n <= 0 because if it doesnt theres an input and if its true either theres no input or client disconnected or error
    {
     break;
+  // so we end the loop
    }
   
    std::string data(buffer, n);
-   // pull out command name but it will be in a 
+// we pull at the string form of the input from the bugger
    std::cout << data;
-   
+// we print out to see what it does
    size_t first = data.find("\r\n");
+// the find command helps us locate wtvr is in the ""'s
    size_t second = data.find("\r\n", first + 2);
    size_t third = data.find("\r\n", second + 2);
    size_t forth = data.find("\r\n", third + 2);
    size_t fith = data.find("\r\n", forth + 2);
    size_t sixth = data.find("\r\n", fith + 2);
    size_t seventh = data.find("\r\n", sixth + 2); 
- size_t eigth = data.find("\r\n", seventh + 2);
+   size_t eigth = data.find("\r\n", seventh + 2);
    size_t ninth = data.find("\r\n", eigth + 2); 
- size_t tenth = data.find("\r\n", ninth + 2);
-  size_t eleventh = data.find("\r\n", tenth + 2);
+   size_t tenth = data.find("\r\n", ninth + 2);
+   size_t eleventh = data.find("\r\n", tenth + 2);
 
       
-  std::string command = data.substr(second + 2, third - (second + 2));
-        std::string arg = data.substr(forth + 2, fith - (forth +2));
-      std::string value = data.substr(sixth + 2, seventh - (sixth +2));
-     std::string exDec = data.substr(eigth + 2, ninth - (eigth + 2));
+   std::string command = data.substr(second + 2, third - (second + 2));
+// moves to the second plce where \r\n is then teh third place and we know based off of formating in between is the string we want which is the command the user is inputting     
+   std::string arg = data.substr(forth + 2, fith - (forth +2));
+// same thing as above but this is to fine the argument
+   std::string value = data.substr(sixth + 2, seventh - (sixth +2));
+// same above but for the value like for GET or SET commands the value they want to place inside the 
+   std::string exDec = data.substr(eigth + 2, ninth - (eigth + 2));
+// same again as above but we find a 4th argument which here we assume is the time of the expiry
 
 
+   int count = std::stoi(data.substr(1,first -1));
+// this is to find how many arguments there are after the * found in a bulk string so we can determine to even check for the 4th above argument of a expiry
 
-     int count = std::stoi(data.substr(1,first -1));
-
-
-   // upercase it
    std::transform
    (
     command.begin(),
@@ -86,89 +91,100 @@ void loop(int client_fd)
       return std::toupper(c);
     }
   );
+// fully upercases the "command" argument so nomatter how the user inputs it, our code can read and understand it
+// this starts at the beginning of the string then marks the end then with every run it iterates through with a pointer and chnanges ea char
   std::transform(exDec.begin(), exDec.end(), exDec.begin(),
     [](unsigned char c) { return std::toupper(c); });
-
- 
-
+// this does the same as above but for the 3rd argument of an expiry or anythying else
   if (command == "PING")
     {
       write(client_fd, "+PONG\r\n",strlen("+PONG\r\n"));
+    // we use write for the output into c as std::cout is a cpp convention
+    // so we first have to inport the client's file descriptor, then we have to write out the PONG as a simple string then the length of it removing the \0 end descriptor (strlen does it)
     }
+// just responds PONG if we get a PING response
   else if(command == "ECHO")
     {
-       
-
-      // pull out argument
-
       std::string reply = "$" + std::to_string(arg.size()) + "\r\n" + arg + "\r\n";
-
+    // if its echo we have to take the arg defined above and turn it into a bulk string
+    // again we are using this because echo means to send back what I sent in but since we are using cpp we basically take the c convert to c++ to use then to output bring back to c++
       write(client_fd, reply.c_str(), reply.size());
-
-     // input in $<len>\r\n<arg>\r\n
+    // seen as this step
+     // bulk string input looks like this -> $<len>\r\n<arg>\r\n
     }
 
-    
-
-else if (command == "SET")
-{
+  else if (command == "SET")
     {
+      {
         std::lock_guard<std::mutex> guard(mapLock);
+        // locks the hash so that we cant overwrite it if multiple clients try to run against it at the same time and auto unlocks at end of function
         store[arg] = value;
-    }
+        // arg holds the key and value is the 3rd argument so we are just declaring a new map
+      }
     write(client_fd, "+OK\r\n", strlen("+OK\r\n"));
-
+   // if it goes through then codecrafters wants to indicate it by sending "OK" again we do this with a simple string
     if (count > 3)
+   // we check if count declared above is greater then 3 this shows if theres a 3rd argument which we now assume is expiry
     {
-        long long amount = std::stoll(data.substr(tenth + 2, eleventh - (tenth + 2)));
-
+      long long amount = std::stoll(data.substr(tenth + 2, eleventh - (tenth + 2)));
+     // comverts the string into a long long int type so we can the info from the bulk string as a int for the expiry duration
         if (exDec == "EX")
         {
-            std::thread timer([arg, amount]()
+          std::thread timer([arg, amount]()
             {
+        // creates a thread timer which will pause this part of the code 
+        // we have to include arg and amount as thats what we will use to define what stays the same and the duration
                 std::this_thread::sleep_for(std::chrono::seconds(amount));
+               // creates a time for the amount of seconds defined above and chrono freezes the code
                 std::lock_guard<std::mutex> guard(mapLock);
+               // this again locks the map so nothing can be overwritten auto unlocks at end of function
                 store.erase(arg);
+               // fully deletes the map named what we defined earlier
             });
             timer.detach();
+          // detaches the thread so it can run concurrently with the rest of the program
         }
         else if (exDec == "PX")
-        {
+          {
             std::thread timer([arg, amount]()
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(amount));
+                // does same as above but for milliseconds
                 std::lock_guard<std::mutex> guard(mapLock);
+                // locks the map so no more overwritting same as above
                 store.erase(arg);
+                // then deletes the map just like above
             });
             timer.detach();
-        }
+          // detaches the thread so it can run concurrently with the rest of the program
+          }
     }
 }
-      // then we place its value as the argument sent in by the client
     
-
     else if (command == "GET")
     {
-
         std::lock_guard<std::mutex> guard(mapLock);
+      // locks the map just like above
     if (store.find(arg) != store.end())
+   // only runs if it finds a map named arg which is defined in the input
       {
         std::string found = store[arg];
-      std::string bulk = "$" + std::to_string(found.size()) + "\r\n" + found + "\r\n";
+      // defines the string found as teh info inside the map
+        std::string bulk = "$" + std::to_string(found.size()) + "\r\n" + found + "\r\n";
+      // makes a bulk string with the info in the hashmap
         write(client_fd,bulk.c_str() ,bulk.size());
+      // outputs the bulk string 
       }
-      else 
+    else 
       {
-write(client_fd, "$-1\r\n", strlen("$-1\r\n"));      }
-      // we check for the database for a key that matches the argument sent by user
-      // then we write the value it has or we could std::cout it
+        write(client_fd, "$-1\r\n", strlen("$-1\r\n"));  
+      // outputs a bulk null    
+      } 
     };
-
-    
-
 
   }
       close(client_fd);
+    // disconnects all client and users
   }
 
 
@@ -248,12 +264,14 @@ int main(int argc, char **argv) {
   // Uncomment the code below to pass the first stage
   
 int client_fd;
-
+// delcares it obv
 while(true)
 {
   client_fd = accept(server_fd, (struct sockaddr *) &client_addr, (socklen_t *) &client_addr_len);
+// defines the client_fd to check when a user connects or not 
 
   if (client_fd < 0)
+  // since client_fd is a int if its bigger then 0 someone connected and if not something when wrong or bro disconnected
   {
     std::cout << "Client Failed to connect\n";
     continue;
@@ -263,6 +281,7 @@ while(true)
 
   std::thread t(loop, client_fd);
   t.detach();
+// a thread that runs concurrently so that it can check for any new clients about to join with any new inputs so its not static and we an have multiple users
 };
 // Reports that a client connection was successfully received.
 
