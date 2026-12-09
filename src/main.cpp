@@ -21,8 +21,14 @@
 #include <algorithm>
 #include <cctype>
 #include <unordered_map>
-
+#include <mutex>
+#include <chrono>
 std::unordered_map<std::string, std::string> store;
+std::mutex mapLock;
+// stops map from corrupting
+
+
+
 
 void loop(int client_fd)
 // we use void here because we arent expecting anything from the function
@@ -30,6 +36,8 @@ void loop(int client_fd)
 {
   char buffer [1024];
   ssize_t n;
+
+
 
   while(true){
   
@@ -51,13 +59,21 @@ void loop(int client_fd)
    size_t fith = data.find("\r\n", forth + 2);
    size_t sixth = data.find("\r\n", fith + 2);
    size_t seventh = data.find("\r\n", sixth + 2); 
-
+ size_t eigth = data.find("\r\n", seventh + 2);
+   size_t ninth = data.find("\r\n", eigth + 2); 
+ size_t tenth = data.find("\r\n", ninth + 2);
+  size_t eleventh = data.find("\r\n", tenth + 2);
 
       
   std::string command = data.substr(second + 2, third - (second + 2));
         std::string arg = data.substr(forth + 2, fith - (forth +2));
       std::string value = data.substr(sixth + 2, seventh - (sixth +2));
-     
+     std::string exDec = data.substr(eigth + 2, ninth - (eigth + 2));
+
+
+
+     int count = std::stoi(data.substr(1,first -1););
+
 
    // upercase it
    std::transform
@@ -70,6 +86,9 @@ void loop(int client_fd)
       return std::toupper(c);
     }
   );
+
+
+ 
 
   if (command == "PING")
     {
@@ -90,13 +109,45 @@ void loop(int client_fd)
 
     
 
-    else if (command == "SET")
+else if (command == "SET")
+{
     {
-            store[arg] = value;
+        std::lock_guard<std::mutex> guard(mapLock);
+        store[arg] = value;
+    }
+    write(client_fd, "+OK\r\n", strlen("+OK\r\n"));
+
+    if (count > 3)
+    {
+        long long amount = std::stoll(data.substr(tenth + 2, eleventh - (tenth + 2)));
+
+        if (exDec == "EX")
+        {
+            std::thread timer([arg, amount]()
+            {
+                std::this_thread::sleep_for(std::chrono::seconds(amount));
+                std::lock_guard<std::mutex> guard(mapLock);
+                store.erase(arg);
+            });
+            timer.detach();
+        }
+        else if (exDec == "PX")
+        {
+            std::thread timer([arg, amount]()
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(amount));
+                std::lock_guard<std::mutex> guard(mapLock);
+                store.erase(arg);
+            });
+            timer.detach();
+        }
+    }
+}
+
+         store[arg] = value;
       write(client_fd,"+OK\r\n",strlen("+OK\r\n"));
       // then we place its value as the argument sent in by the client
     }
-
 
     else if (command == "GET")
     {
@@ -106,6 +157,7 @@ void loop(int client_fd)
       std::string bulk = "$" + std::to_string(found.size()) + "\r\n" + found + "\r\n";
         write(client_fd,bulk.c_str() ,bulk.size());
       }
+
       else 
       {
         write(client_fd, "$-1\r\n", strlen("$1-\r\n"));
