@@ -72,7 +72,7 @@ void loop(int client_fd)
 
 
 
-     int count = std::stoi(data.substr(1,first -1););
+     int count = std::stoi(data.substr(1,first -1));
 
 
    // upercase it
@@ -86,7 +86,8 @@ void loop(int client_fd)
       return std::toupper(c);
     }
   );
-
+  std::transform(exDec.begin(), exDec.end(), exDec.begin(),
+    [](unsigned char c) { return std::toupper(c); });
 
  
 
@@ -143,25 +144,22 @@ else if (command == "SET")
         }
     }
 }
-
-         store[arg] = value;
-      write(client_fd,"+OK\r\n",strlen("+OK\r\n"));
       // then we place its value as the argument sent in by the client
-    }
+    
 
     else if (command == "GET")
     {
-      if(store.find(arg) != store.end())
+
+        std::lock_guard<std::mutex> guard(mapLock);
+    if (store.find(arg) != store.end())
       {
         std::string found = store[arg];
       std::string bulk = "$" + std::to_string(found.size()) + "\r\n" + found + "\r\n";
         write(client_fd,bulk.c_str() ,bulk.size());
       }
-
       else 
       {
-        write(client_fd, "$-1\r\n", strlen("$1-\r\n"));
-      }
+write(client_fd, "$-1\r\n", strlen("$-1\r\n"));      }
       // we check for the database for a key that matches the argument sent by user
       // then we write the value it has or we could std::cout it
     };
