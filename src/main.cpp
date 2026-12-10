@@ -192,7 +192,8 @@ void loop(int client_fd)
       
         lists[arg].push_back(value);
         // finds the list or creates one if its new
-       long long integer = lists[value].size();
+        
+       long long integer = lists[arg].size();
        // number of elements now in the list
        std::string resp = ":" + std::to_string(integer) + "\r\n";
        // creates a resp integer reply
