@@ -209,6 +209,30 @@ std::vector<std::string> items;
        // prints said reply
       }
 
+    else if (items[0] == "LRANGE")
+      {
+        std::lock_guard<std::mutex> guard(mapLock);
+
+           if (store.find(items[1]) != store.end())
+   // only runs if it finds a map named arg which is defined in the input
+      {
+        // using items [3] and [4] we use that to write out the things in the list
+        auto start = std::next(items[1].cbegin(), items[2]);
+        auto end = std::next(items[1].cbegin(), items[3]);
+
+        for(auto it = start; it =! end; ++it){
+          write(client_fd, it.c_str(),it.size())
+        }
+
+      }
+    else 
+      {
+        write(client_fd, "$-1\r\n", strlen("$-1\r\n"));  
+      // outputs a bulk null    
+      } 
+
+      }
+
   }
       close(client_fd);
     // disconnects all client and users
