@@ -51,43 +51,45 @@ void loop(int client_fd)
     break;
   // so we end the loop
    }
+
+
   
    std::string data(buffer, n);
 // we pull at the string form of the input from the bugger
    std::cout << data;
 // we print out to see what it does
-   size_t first = data.find("\r\n");
-// the find command helps us locate wtvr is in the ""'s
-   size_t second = data.find("\r\n", first + 2);
-   size_t third = data.find("\r\n", second + 2);
-   size_t forth = data.find("\r\n", third + 2);
-   size_t fith = data.find("\r\n", forth + 2);
-   size_t sixth = data.find("\r\n", fith + 2);
-   size_t seventh = data.find("\r\n", sixth + 2); 
-   size_t eigth = data.find("\r\n", seventh + 2);
-   size_t ninth = data.find("\r\n", eigth + 2); 
-   size_t tenth = data.find("\r\n", ninth + 2);
-   size_t eleventh = data.find("\r\n", tenth + 2);
-
-      
-   std::string command = data.substr(second + 2, third - (second + 2));
-// moves to the second plce where \r\n is then teh third place and we know based off of formating in between is the string we want which is the command the user is inputting     
-   std::string arg = data.substr(forth + 2, fith - (forth +2));
-// same thing as above but this is to fine the argument
-   std::string value = data.substr(sixth + 2, seventh - (sixth +2));
-// same above but for the value like for GET or SET commands the value they want to place inside the 
-   std::string exDec = data.substr(eigth + 2, ninth - (eigth + 2));
-// same again as above but we find a 4th argument which here we assume is the time of the expiry
 
 
-   int count = std::stoi(data.substr(1,first -1));
+
+size_t position = data.find("\r\n");
+std::vector<std::string> items;
+
+
+   int count = std::stoi(data.substr(1,position -1));
 // this is to find how many arguments there are after the * found in a bulk string so we can determine to even check for the 4th above argument of a expiry
+
+
+
+
+
+  for ( size_t i = 0; i < count; ++i)
+{
+  size_t current = data.find("\r\n", position + 2);
+  size_t newcurrent = data.find("\r\n", current + 2);
+  std::string input = data.substr(current + 2, newcurrent - (current + 2));
+
+  items.push_back(input);
+
+  position = newcurrent;
+
+};
+
 
    std::transform
    (
-    command.begin(),
-    command.end(),
-    command.begin(),
+    items[0].begin(),
+    items[0].end(),
+    items[0].begin(),
     [](unsigned char c)
     {
       return std::toupper(c);
@@ -95,19 +97,17 @@ void loop(int client_fd)
   );
 // fully upercases the "command" argument so nomatter how the user inputs it, our code can read and understand it
 // this starts at the beginning of the string then marks the end then with every run it iterates through with a pointer and chnanges ea char
-  std::transform(exDec.begin(), exDec.end(), exDec.begin(),
-    [](unsigned char c) { return std::toupper(c); });
-// this does the same as above but for the 3rd argument of an expiry or anythying else
-  if (command == "PING")
+
+  if (items[0] == "PING")
     {
       write(client_fd, "+PONG\r\n",strlen("+PONG\r\n"));
     // we use write for the output into c as std::cout is a cpp convention
     // so we first have to inport the client's file descriptor, then we have to write out the PONG as a simple string then the length of it removing the \0 end descriptor (strlen does it)
     }
 // just responds PONG if we get a PING response
-  else if(command == "ECHO")
+  else if(items[0] == "ECHO")
     {
-      std::string reply = "$" + std::to_string(arg.size()) + "\r\n" + arg + "\r\n";
+      std::string reply = "$" + std::to_string(items[1].size()) + "\r\n" + items[1] + "\r\n";
     // if its echo we have to take the arg defined above and turn it into a bulk string
     // again we are using this because echo means to send back what I sent in but since we are using cpp we basically take the c convert to c++ to use then to output bring back to c++
       write(client_fd, reply.c_str(), reply.size());
@@ -115,12 +115,12 @@ void loop(int client_fd)
      // bulk string input looks like this -> $<len>\r\n<arg>\r\n
     }
 
-  else if (command == "SET")
+  else if (items[0] == "SET")
     {
       {
         std::lock_guard<std::mutex> guard(mapLock);
         // locks the hash so that we cant overwrite it if multiple clients try to run against it at the same time and auto unlocks at end of function
-        store[arg] = value;
+        store[items[1]] = items[2];
         // arg holds the key and value is the 3rd argument so we are just declaring a new map
       }
     write(client_fd, "+OK\r\n", strlen("+OK\r\n"));
@@ -128,11 +128,15 @@ void loop(int client_fd)
     if (count > 3)
    // we check if count declared above is greater then 3 this shows if theres a 3rd argument which we now assume is expiry
     {
-      long long amount = std::stoll(data.substr(tenth + 2, eleventh - (tenth + 2)));
+    std::transform(items[3].begin(), items[3].end(), items[3].begin(),
+    [](unsigned char c) { return std::toupper(c); });
+// this does the same as above but for the 3rd argument of an expiry or anythying else
+      long long amount = std::stoll(items[4]);
      // comverts the string into a long long int type so we can the info from the bulk string as a int for the expiry duration
-        if (exDec == "EX")
+        if (items[3] == "EX")
         {
-          std::thread timer([arg, amount]()
+          std::string lambda = items[1];
+          std::thread timer([lambda, amount]()
             {
         // creates a thread timer which will pause this part of the code 
         // we have to include arg and amount as thats what we will use to define what stays the same and the duration
@@ -140,21 +144,22 @@ void loop(int client_fd)
                // creates a time for the amount of seconds defined above and chrono freezes the code
                 std::lock_guard<std::mutex> guard(mapLock);
                // this again locks the map so nothing can be overwritten auto unlocks at end of function
-                store.erase(arg);
+                store.erase(lambda);
                // fully deletes the map named what we defined earlier
             });
             timer.detach();
           // detaches the thread so it can run concurrently with the rest of the program
         }
-        else if (exDec == "PX")
+        else if (items[3] == "PX")
           {
-            std::thread timer([arg, amount]()
+            std::string lambda = items[1];
+            std::thread timer([lambda, amount]()
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(amount));
                 // does same as above but for milliseconds
                 std::lock_guard<std::mutex> guard(mapLock);
                 // locks the map so no more overwritting same as above
-                store.erase(arg);
+                store.erase(lambda);
                 // then deletes the map just like above
             });
             timer.detach();
@@ -163,14 +168,14 @@ void loop(int client_fd)
     }
 }
     
-    else if (command == "GET")
+    else if (items[0] == "GET")
     {
         std::lock_guard<std::mutex> guard(mapLock);
       // locks the map just like above
-    if (store.find(arg) != store.end())
+    if (store.find(items[1]) != store.end())
    // only runs if it finds a map named arg which is defined in the input
       {
-        std::string found = store[arg];
+        std::string found = store[items[1]];
       // defines the string found as teh info inside the map
         std::string bulk = "$" + std::to_string(found.size()) + "\r\n" + found + "\r\n";
       // makes a bulk string with the info in the hashmap
@@ -184,16 +189,16 @@ void loop(int client_fd)
       } 
     }
 
-    else if (command == "RPUSH")
+    else if (items[0] == "RPUSH")
       {
 
       std::lock_guard<std::mutex> guard(mapLock);
 
       
-        lists[arg].push_back(value);
+        lists[items[1]].push_back(items[2]);
         // finds the list or creates one if its new
         
-       long long integer = lists[arg].size();
+       long long integer = lists[items[1]].size();
        // number of elements now in the list
        std::string resp = ":" + std::to_string(integer) + "\r\n";
        // creates a resp integer reply
