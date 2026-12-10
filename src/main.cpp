@@ -189,13 +189,10 @@ void loop(int client_fd)
 
       std::lock_guard<std::mutex> guard(mapLock);
 
-      for (size_t i = 1 ; i < arg.size(); ++i)
-      // iterates through every argument after the key so all the elements in the list 
-        {
-        lists[value].push_back(arg);
+      
+        lists[arg].push_back(value);
         // finds the list or creates one if its new
-        }
-       long long integer = lists[arg].size();
+       long long integer = lists[value].size();
        // number of elements now in the list
        std::string resp = ":" + std::to_string(integer) + "\r\n";
        // creates a resp integer reply
