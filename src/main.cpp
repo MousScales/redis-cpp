@@ -182,6 +182,13 @@ void loop(int client_fd)
       } 
     };
 
+    else if (command == "RPUSH")
+      {
+        long long rPushResult1 = redis.rpush(arg, value);
+        std::long long integer = ":+" + rPushResult1 + "\r\n";
+        write(client_fd,integer.c_str(), integer.size() );
+      }
+
   }
       close(client_fd);
     // disconnects all client and users
