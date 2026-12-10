@@ -23,7 +23,9 @@
 #include <unordered_map>
 #include <mutex>
 #include <chrono>
-std::unordered_map<std::string, std::string> store;
+#include <vector>
+std::unordered_map<std::string, std::string> store, std::vector<std::string>> lists;
+
 std::mutex mapLock;
 // stops map from corrupting
 
@@ -184,7 +186,7 @@ void loop(int client_fd)
 
     else if (command == "RPUSH")
       {
-       for (size_t i =1, i < value.size(); ++i)
+       for (size_t i = 1 ; i < value.size(); ++i)
       // iterates through every argument after the key so all the elements in the list 
        {
         list[arg].push_back(value[i]);
