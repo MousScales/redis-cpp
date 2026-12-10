@@ -24,8 +24,8 @@
 #include <mutex>
 #include <chrono>
 #include <vector>
-std::unordered_map<std::string, std::string> store, std::vector<std::string>> lists;
-
+std::unordered_map<std::string, std::string> store;
+std::unordered_map<std::string, std::vector<std::string>> lists;
 std::mutex mapLock;
 // stops map from corrupting
 
@@ -186,15 +186,18 @@ void loop(int client_fd)
 
     else if (command == "RPUSH")
       {
-       for (size_t i = 1 ; i < value.size(); ++i)
+
+      std::lock_guard<std::mutex> guard(mapLock);
+
+      for (size_t i = 1 ; i < value.size(); ++i)
       // iterates through every argument after the key so all the elements in the list 
-       {
-        list[arg].push_back(value[i]);
-      // finds the list or creates one if its new
-       }
+        {
+        lists[arg].push_back(value);
+        // finds the list or creates one if its new
+        }
        long long integer = lists[arg].size();
        // number of elements now in the list
-       std::string resp = ":" + to_string(integer) + "\r\n";
+       std::string resp = ":" + std::to_string(integer) + "\r\n";
        // creates a resp integer reply
        write(client_fd, resp.c_str() ,resp.size());
        // prints said reply
