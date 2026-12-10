@@ -37,7 +37,7 @@ void loop(int client_fd)
 // we insert client_fd as a int so it recognizes it
 {
   char buffer [1024];
-// defines buffer and the size in mb it is
+// defines buffer and the size in bytes it is
   ssize_t n;
 // defines n and ssize is a unsigned int data type
   while(true){
@@ -195,7 +195,7 @@ void loop(int client_fd)
         lists[arg].push_back(value);
         // finds the list or creates one if its new
         }
-       long long integer = lists[arg].size();
+       long long integer = lists[value].size();
        // number of elements now in the list
        std::string resp = ":" + std::to_string(integer) + "\r\n";
        // creates a resp integer reply
