@@ -81,9 +81,9 @@ std::vector<std::string> items;
   items.push_back(input);
 
   position = newcurrent;
-
+//we replace position with the new current so it moves on to the next variable/ input in items[]
 };
-
+// this for look replaces the addition we had earlier for each input of the client
 
    std::transform
    (
@@ -194,9 +194,12 @@ std::vector<std::string> items;
 
       std::lock_guard<std::mutex> guard(mapLock);
 
-      
-        lists[items[1]].push_back(items[2]);
+      for (int i = 2; i < count; i++){
+      lists[items[1]].push_back(items[i]);
         // finds the list or creates one if its new
+      }
+      
+       
         
        long long integer = lists[items[1]].size();
        // number of elements now in the list
