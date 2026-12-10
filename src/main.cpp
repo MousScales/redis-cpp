@@ -180,16 +180,22 @@ void loop(int client_fd)
         write(client_fd, "$-1\r\n", strlen("$-1\r\n"));  
       // outputs a bulk null    
       } 
-    };
+    }
 
     else if (command == "RPUSH")
       {
-        long long rPushResult1 = redis.rpush(arg, value);
-      // quantifies items pushed into the list defined by user
-        long long integer = ":" + rPushResult1 + "\r\n";
-      // we have to output number as a RESP integer
-        write(client_fd,integer.c_str(), integer.size() );
-      // the print statement seen before
+       for (size_t i =1, i < value.size(); ++i)
+      // iterates through every argument after the key so all the elements in the list 
+       {
+        list[arg].push_back(value[i]);
+      // finds the list or creates one if its new
+       }
+       long long integer = lists[arg].size();
+       // number of elements now in the list
+       std::string resp = ":" + to_string(integer) + "\r\n";
+       // creates a resp integer reply
+       write(client_fd, resp.c_str() ,resp.size());
+       // prints said reply
       }
 
   }
