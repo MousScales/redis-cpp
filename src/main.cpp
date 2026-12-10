@@ -185,8 +185,11 @@ void loop(int client_fd)
     else if (command == "RPUSH")
       {
         long long rPushResult1 = redis.rpush(arg, value);
-        std::long long integer = ":+" + rPushResult1 + "\r\n";
+      // quantifies items pushed into the list defined by user
+        long long integer = ":" + rPushResult1 + "\r\n";
+      // we have to output number as a RESP integer
         write(client_fd,integer.c_str(), integer.size() );
+      // the print statement seen before
       }
 
   }
