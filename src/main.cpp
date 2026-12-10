@@ -17,7 +17,7 @@
 #include <netdb.h>
 // Provides definitions for network host and service database functions.
 #include <thread>
-
+#include <iterator>
 #include <algorithm>
 #include <cctype>
 #include <unordered_map>
@@ -209,28 +209,73 @@ std::vector<std::string> items;
        // prints said reply
       }
 
-    else if (items[0] == "LRANGE")
+        else if (items[0] == "LRANGE")
+    // run this block when the command is LRANGE
       {
         std::lock_guard<std::mutex> guard(mapLock);
+        // lock the maps so no other client changes them while we read
 
-           if (store.find(items[1]) != store.end())
-   // only runs if it finds a map named arg which is defined in the input
-      {
-        // using items [3] and [4] we use that to write out the things in the list
-        auto start = std::next(items[1].cbegin(), items[2]);
-        auto end = std::next(items[1].cbegin(), items[3]);
+        if (lists.find(items[1]) != lists.end())
+        // check that a list with this name exists
+        {
+          auto& list = lists[items[1]];
+          // give the list a short name (no copy is made)
 
-        for(auto it = start; it =! end; ++it){
-          write(client_fd, it.c_str(),it.size())
+          int start_place = std::stoi(items[2]);
+          // turn the start index from text into a number
+
+          int end_place = std::stoi(items[3]);
+          // turn the stop index from text into a number
+
+          int size = list.size();
+          // how many items are in the list
+
+          if (end_place >= size)
+          // stop index is past the end of the list
+          {
+            end_place = size - 1;
+            // move stop back to the last item
+          }
+
+          if (start_place >= size || start_place > end_place)
+          // start is past the end, or start comes after stop
+          {
+            write(client_fd, "*0\r\n", strlen("*0\r\n"));
+            // send an empty array
+          }
+
+          else
+          // the range is valid
+          {
+            auto start = std::next(list.cbegin(), start_place);
+            // bookmark at the first item to send
+
+            auto end = std::next(list.cbegin(), end_place + 1);
+            // bookmark one past the last item to send
+
+            std::string header = "*" + std::to_string(end_place - start_place + 1) + "\r\n";
+            // array header: * plus how many items are coming
+
+            write(client_fd, header.c_str(), header.size());
+            // send the header once
+
+            for (auto it = start; it != end; ++it)
+            // walk from start up to (not including) end
+            {
+              std::string bulk = "$" + std::to_string(it->size()) + "\r\n" + *it + "\r\n";
+              // build a bulk string: $length, then the item
+
+              write(client_fd, bulk.c_str(), bulk.size());
+              // send this item
+            }
+          }
         }
-
-      }
-    else 
-      {
-        write(client_fd, "$-1\r\n", strlen("$-1\r\n"));  
-      // outputs a bulk null    
-      } 
-
+        else
+        // no list with this name
+        {
+          write(client_fd, "*0\r\n", strlen("*0\r\n"));
+          // send an empty array
+        }
       }
 
   }
