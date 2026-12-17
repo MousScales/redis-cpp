@@ -225,7 +225,7 @@ void loop(int client_fd)
         }
         if (start_place < 0)
         {
-          write(client_fd, "*0\r\n", strlen("*0\r\n"));
+          start_place = 0;
           // send an empty array
         }
         if (end_place < 0)
@@ -234,11 +234,7 @@ void loop(int client_fd)
           end_place = size + end_place;
           // does the formula if they type negative numbers
         }
-        if (end_place < 0)
-        {
-          write(client_fd, "*0\r\n", strlen("*0\r\n"));
-          // send an empty array
-        }
+
         if (end_place >= size)
         // stop index is past the end of the list
         {
